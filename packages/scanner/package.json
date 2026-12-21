@@ -1,0 +1,14 @@
+{
+  "name": "@janusbot/scanner",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ecosystems": "./src/ecosystems.ts"
+  },
+  "dependencies": {
+    "@ast-grep/napi": "0.51.0",
+    "semver": "7.8.6"
+  }
+}

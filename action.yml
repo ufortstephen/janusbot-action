@@ -1,0 +1,64 @@
+name: Janusbot scan
+description: Flag code that breaks when an API, SDK or framework changes, deprecated dependencies, and installed versions with security advisories.
+author: Janusbot
+branding:
+  icon: alert-triangle
+  color: orange
+
+inputs:
+  path:
+    description: Directory to scan, relative to the repo root.
+    default: "."
+  fail-on:
+    description: 'Fail the job on a finding at least this severe: broken, critical, high, medium or low. "none" only reports.'
+    default: critical
+  registry:
+    description: Also ask each dependency's registry (npm, PyPI, Go, crates.io, RubyGems, Maven, NuGet) whether its publisher deprecated it. "false" only matches Janusbot's records.
+    default: "true"
+  advisories:
+    description: Also check exact installed versions (from lockfiles and pins) against OSV security advisories. "false" skips it.
+    default: "true"
+  categories:
+    description: 'Only report these categories, comma-separated: api, sdk_major, security, deprecation, framework. Empty reports all.'
+    default: ""
+  comment:
+    description: 'On pull requests, keep one comment up to date with the findings. Needs `pull-requests: write`.'
+    default: "true"
+  token:
+    description: Token used to comment on the PR.
+    default: ${{ github.token }}
+
+outputs:
+  findings:
+    description: How many changes affect the code.
+    value: ${{ steps.scan.outputs.findings }}
+  worst:
+    description: The most severe finding's severity, or empty when there are none.
+    value: ${{ steps.scan.outputs.worst }}
+
+runs:
+  using: composite
+  steps:
+    # The scanner is TypeScript that Node 24 runs as is, so nothing is built.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    # Only this package and the scanner: the CLI's fixer and GitHub dependencies aren't needed to scan.
+    - name: Install the scanner
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      run: corepack pnpm install --frozen-lockfile --prod --filter "@janusbot/action..."
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        JANUS_PATH: ${{ inputs.path }}
+        JANUS_FAIL_ON: ${{ inputs.fail-on }}
+        JANUS_REGISTRY: ${{ inputs.registry }}
+        JANUS_ADVISORIES: ${{ inputs.advisories }}
+        JANUS_CATEGORIES: ${{ inputs.categories }}
+        JANUS_COMMENT: ${{ inputs.comment }}
+        JANUS_TOKEN: ${{ inputs.token }}
+      run: node "$GITHUB_ACTION_PATH/packages/action/src/main.ts"
