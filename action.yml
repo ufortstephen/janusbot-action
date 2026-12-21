@@ -40,9 +40,11 @@ runs:
   using: composite
   steps:
     # The scanner is TypeScript that Node 24 runs as is, so nothing is built.
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v5.0.0
       with:
         node-version: 24
+        # v5 turns on npm caching when the scanned repo's package.json names npm; keep v4's no-cache behaviour.
+        package-manager-cache: false
     # Only this package and the scanner: the CLI's fixer and GitHub dependencies aren't needed to scan.
     - name: Install the scanner
       shell: bash
